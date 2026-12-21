@@ -1,0 +1,13 @@
+*
+!package.json
+!server.js
+!controllers/
+!controllers/*.js
+!models/
+!models/*.js
+!models/worker.py
+!views/
+!views/*.js
+!views/*.html
+!views/*.css
+!views/sample.txt

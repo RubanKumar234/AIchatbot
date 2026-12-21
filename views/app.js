@@ -1,3 +1,6 @@
+const hosted = document.body.hasAttribute('data-hosted');
+const storage = hosted ? sessionStorage : localStorage;
+const engine = hosted ? 'FAISS + Gemini' : 'FAISS + Qwen';
 const $ = selector => document.querySelector(selector);
 const panel = $('section');
 let current;
@@ -53,7 +56,7 @@ function render({ question, text, sources, extracted }) {
 
 function showChat() {
     panel.replaceChildren();
-    const history = current ? JSON.parse(localStorage.getItem(current.id) || '[]') : [];
+    const history = current ? JSON.parse(storage.getItem(current.id) || '[]') : [];
 
     if (history.length) return history.forEach(render);
 
@@ -62,7 +65,7 @@ function showChat() {
     element('span', '✦', intro);
     element('h1', current ? 'What would you like to know?' : 'Ask your documents.', intro);
     element('p', current
-        ? current.pages + ' page(s) · ' + current.count + ' passages · ' + (current.ai ? 'FAISS + Qwen' : 'Keyword search only')
+        ? current.pages + ' page(s) · ' + current.count + ' passages · ' + (current.ai ? engine : 'Keyword search only')
         : 'Upload a document or try the sample guide to get started.', intro);
 
     if (current?.name === 'Employee guide.txt') {
@@ -79,6 +82,9 @@ async function refresh(selected) {
     const { documents, ready } = await api('/documents');
     current = documents.find(doc => doc.id === selected) || documents[0];
     $('#mode').textContent = ready ? '● Local AI available' : 'AI offline · Run setup for AI. Try a TXT file for keyword search.';
+    if (hosted) {
+        $('#mode').textContent = ready ? 'Gemini demo · Fictional data only' : 'Hosted AI unavailable';
+    }
     $('#name').textContent = current ? current.name + (current.ai ? ' · AI' : ' · Search only') : 'Document chat';
     $('#remove').disabled = $('#clear').disabled = $('#question').disabled = !current;
     $('nav').replaceChildren();
@@ -93,11 +99,15 @@ async function refresh(selected) {
 }
 
 async function upload(name, file) {
-    const doc = await api('/documents?name=' + encodeURIComponent(name), 'POST', file);
+    const label = hosted && typeof file !== 'string' ? 'Demo-' + Date.now() + '.' + name.split('.').pop() : name;
+    const doc = await api('/documents?name=' + encodeURIComponent(label), 'POST', file);
     await refresh(doc.id);
 }
 
-$('#upload').onclick = () => $('#file').click();
+$('#upload').onclick = () => {
+    if (hosted && !confirm('Render and Google Gemini process uploaded text and questions. Google may use them to improve its products. Use only public or fictional data. Continue?')) return;
+    $('#file').click();
+};
 $('#file').onchange = event => {
     const file = event.target.files[0];
     event.target.value = '';
@@ -110,14 +120,14 @@ $('#sample').onclick = () => run('Preparing sample…', async () => {
 
 $('#clear').onclick = () => {
     if (busy || !current) return;
-    localStorage.removeItem(current.id);
+    storage.removeItem(current.id);
     showChat();
 };
 
 $('#remove').onclick = () => run('Deleting…', async () => {
     if (!confirm('Delete this document and its chat?')) return;
     await api('/documents?id=' + current.id, 'DELETE');
-    localStorage.removeItem(current.id);
+    storage.removeItem(current.id);
     await refresh();
 });
 
@@ -128,9 +138,9 @@ $('form').onsubmit = event => {
 
     run('Finding relevant passages…', async () => {
         const reply = await api('/questions?id=' + current.id, 'POST', question);
-        const history = JSON.parse(localStorage.getItem(current.id) || '[]');
+        const history = JSON.parse(storage.getItem(current.id) || '[]');
         history.push({ question, ...reply });
-        localStorage.setItem(current.id, JSON.stringify(history.slice(-30)));
+        storage.setItem(current.id, JSON.stringify(history.slice(-30)));
         $('#question').value = '';
         showChat();
     });

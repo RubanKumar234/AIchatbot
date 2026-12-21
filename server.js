@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { handle } from './controllers/document.js';
+import { hosted, withSession } from './models/cloud.js';
 
 const assets = new Map([
     ['/', ['index.html', 'text/html']],
@@ -18,7 +19,7 @@ createServer(async (request, response) => {
     try {
         const url = new URL(request.url, 'http://' + address);
 
-        if (request.headers.host !== address ||
+        if ((!hosted && request.headers.host !== address) ||
             (request.method !== 'GET' && request.headers['x-documind'] !== '1')) {
             response.writeHead(403).end();
             return;
@@ -26,17 +27,22 @@ createServer(async (request, response) => {
 
         if (assets.has(url.pathname)) {
             const [name, type] = assets.get(url.pathname);
-            const body = await readFile('views/' + name);
+            let body = await readFile('views/' + name);
+            if (hosted && name === 'index.html') {
+                body = body.toString().replace('<body>', '<body data-hosted>')
+                    .replace('Files stay on this device. Check answers against the source passages.',
+                        'Public demo · Render and Google Gemini process your text and questions. Use fictional data only. Files expire after inactivity.');
+            }
             response.writeHead(200, { 'Content-Type': type + '; charset=utf-8' }).end(body);
             return;
         }
 
-        const result = await handle(request, url);
+        const result = await withSession(request, response, () => handle(request, url));
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
     } catch (error) {
         const message = error.code ? 'File or dependency unavailable. Check setup.' : error.message;
         response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ message }));
     }
-}).listen(Number(address.split(':')[1]), '127.0.0.1', () => {
-    console.log('DocuMind is running at http://' + address);
+}).listen(Number(address.split(':')[1]), hosted ? '0.0.0.0' : '127.0.0.1', () => {
+    console.log(hosted ? 'DocuMind cloud demo ready' : 'DocuMind is running at http://' + address);
 });

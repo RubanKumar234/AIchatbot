@@ -1,5 +1,15 @@
 # DocuMind | AI-powered document Q&A
 
+## Online course demo
+
+On Render, create a Blueprint from this repository using render.yaml. Confirm Free is selected. Set GEMINI_API_KEY in Render only, using an unbilled Google AI Studio project. Never commit a key. The Docker build includes only application files. No local data or Ollama models are uploaded.
+
+The online version uses Gemini embeddings and Flash-Lite generation with FAISS. Use fictional documents only. Render handles uploads and Google receives extracted text and questions. Free API inputs may be used for product improvement. Visitors have separate temporary folders. Sessions expire after 30 minutes of inactivity. Restarts clear uploads. Browser chat uses session storage. The demo accepts four files per session, 15 pages and 32 chunks per file. Free quotas and cold starts apply.
+
+Test with the employee guide button. Ask how many days of annual leave are available. Check for 18 days and expand the source. Use the direct HTTPS service URL for the demo.
+
+## Local edition
+
 A single-user Node.js MVC application for asking questions about local text PDFs and TXT files. No API keys, paid subscriptions or cloud storage. Initial downloads require internet and disk space.
 
 ## Windows quick start
