@@ -35,10 +35,11 @@ async function run(label, task) {
     }
 }
 
-function render({ question, text, sources }) {
+function render({ question, text, sources, extracted }) {
     element('p', question, panel).className = 'user';
     const reply = element('article', '', panel);
-    element('b', current.ai ? 'DocuMind AI' : 'Keyword search', reply);
+    const label = current.ai ? 'DocuMind AI' : 'Keyword search';
+    element('b', extracted ? 'From the document' : label, reply);
     element('p', text, reply);
 
     sources.forEach(source => {
