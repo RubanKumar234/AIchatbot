@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DocuMind · Document Q&A</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <aside>
+        <h2><span>◫</span> DocuMind</h2>
+        <button id="upload">＋　Upload document</button>
+        <input id="file" type="file" accept=".pdf,.txt" hidden>
+        <small>PDF or TXT · Up to 5 MB</small>
+        <h4>DOCUMENTS</h4>
+        <nav></nav>
+        <button id="sample">Try the employee guide ↗</button>
+        <small id="mode"></small>
+    </aside>
+    <main>
+        <header>
+            <strong id="name">Document chat</strong>
+            <button id="clear">New chat</button>
+            <button id="remove">Delete</button>
+        </header>
+        <section aria-live="polite"></section>
+        <footer>
+            <div id="status" role="status"></div>
+            <form>
+                <input id="question" placeholder="Ask about your document…" aria-label="Question" maxlength="500" required>
+                <button aria-label="Send question">↑</button>
+            </form>
+            <small>Files stay on this device. Check answers against the source passages.</small>
+        </footer>
+    </main>
+</body>
+</html>
