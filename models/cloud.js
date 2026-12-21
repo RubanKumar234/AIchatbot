@@ -54,7 +54,7 @@ export async function withSession(request, response, task) {
 
 const api = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const encoder = 'gemini-embedding-001';
-const generator = 'gemini-3.1-flash-lite';
+const generators = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 async function call(method, payload) {
     const response = await fetch(api + method, {
@@ -68,7 +68,11 @@ async function call(method, payload) {
     });
 
     if (response.status === 429) throw new Error('Free AI quota reached. Try again later.');
-    if (!response.ok) throw new Error('Gemini request failed (' + response.status + ').');
+    if (!response.ok) {
+        const error = new Error('Gemini request failed (' + response.status + ').');
+        error.status = response.status;
+        throw error;
+    }
     return response.json();
 }
 
@@ -83,12 +87,23 @@ export async function gemini(endpoint, body) {
         return { embeddings: result.embeddings.map(item => item.values) };
     }
 
-    const result = await call(generator + ':generateContent', {
+    const payload = {
         systemInstruction: { parts: [{ text: body.system }] },
         contents: [{ role: 'user', parts: [{ text: body.prompt }] }],
         generationConfig: { temperature: 0, maxOutputTokens: 1024 }
-    });
+    };
 
-    const parts = result.candidates?.[0]?.content?.parts || [];
-    return { response: parts.filter(part => !part.thought).map(part => part.text).join('') };
+    for (const generator of generators) {
+        try {
+            const result = await call(generator + ':generateContent', payload);
+            const parts = result.candidates?.[0]?.content?.parts || [];
+            return { response: parts.filter(part => !part.thought).map(part => part.text).join('') };
+        } catch (error) {
+            if (![404, 500, 502, 503, 504].includes(error.status) && error.name !== 'TimeoutError') {
+                throw error;
+            }
+        }
+    }
+
+    return { unavailable: true };
 }

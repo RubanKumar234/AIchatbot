@@ -188,6 +188,14 @@ export async function answer(id, question) {
         options: { temperature: 0, num_predict: 220 }
     });
 
+    if (result.unavailable) {
+        return {
+            text: 'AI generation is temporarily unavailable. Closest passage:\n\n' + sources[0].text,
+            extracted: true,
+            sources
+        };
+    }
+
     const text = result.response.trim();
     return !text || /UNKNOWN/i.test(text) ? missing : { text, sources };
 }

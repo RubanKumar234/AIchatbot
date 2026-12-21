@@ -7,6 +7,23 @@ process.env.GEMINI_API_KEY = 'test-only';
 const { withSession } = await import('../models/cloud.js');
 const documents = await import('../models/document.js');
 
+test('generator switches models on 503 and reports an outage if both fail', async t => {
+    const { gemini } = await import('../models/cloud.js');
+    const urls = [];
+    t.mock.method(globalThis, 'fetch', async url => {
+        urls.push(url);
+        if (urls.length === 2) {
+            return Response.json({ candidates: [{ content: { parts: [{ text: 'Blue' }] } }] });
+        }
+        return new Response(null, { status: 503 });
+    });
+
+    const input = { system: 'Answer', prompt: 'Colour?' };
+    assert.equal((await gemini('generate', input)).response, 'Blue');
+    assert.notEqual(urls[0], urls[1]);
+    assert.equal((await gemini('generate', input)).unavailable, true);
+});
+
 function visitor() {
     const headers = {};
     const response = {
